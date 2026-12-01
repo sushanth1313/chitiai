@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    @apply bg-[#F6F4FF] text-[#1A1833] dark:bg-[#0F101B] dark:text-[#F1F0FA] transition-colors duration-200;
+  }
+}
+
+/* Soft luminous lavender-blue ambient wave canvas matching reference UI */
+.chitti-canvas-bg {
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 0%, rgba(196, 181, 253, 0.42), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 88% 92%, rgba(165, 180, 252, 0.38), transparent 65%),
+    radial-gradient(ellipse 40% 35% at 75% 25%, rgba(224, 231, 255, 0.5), transparent 60%),
+    linear-gradient(180deg, #F8F7FF 0%, #F3F1FE 55%, #F7F5FF 100%);
+}
+
+.dark .chitti-canvas-bg {
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 0%, rgba(91, 77, 245, 0.16), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 88% 92%, rgba(79, 70, 229, 0.14), transparent 65%),
+    linear-gradient(180deg, #0F101B 0%, #131426 100%);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(91, 77, 245, 0.18);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(91, 77, 245, 0.34);
+}
+
+/* Markdown styling inside AI messages */
+.chitti-markdown p {
+  @apply mb-3 leading-relaxed;
+}
+.chitti-markdown p:last-child {
+  @apply mb-0;
+}
+.chitti-markdown ul {
+  @apply list-disc pl-5 mb-3 space-y-1.5;
+}
+.chitti-markdown ol {
+  @apply list-decimal pl-5 mb-3 space-y-1.5;
+}
+.chitti-markdown h1 {
+  @apply text-xl font-bold mt-4 mb-2;
+}
+.chitti-markdown h2 {
+  @apply text-lg font-semibold mt-4 mb-2;
+}
+.chitti-markdown h3 {
+  @apply text-base font-semibold mt-3 mb-1.5;
+}
+.chitti-markdown blockquote {
+  @apply border-l-4 border-indigo-400/70 pl-3.5 py-1 my-3 text-slate-600 dark:text-slate-300 bg-indigo-50/50 dark:bg-indigo-950/30 rounded-r-lg;
+}
+.chitti-markdown table {
+  @apply w-full border-collapse my-3 text-sm overflow-hidden rounded-xl border border-indigo-100 dark:border-slate-700;
+}
+.chitti-markdown th {
+  @apply bg-indigo-50/80 dark:bg-slate-800/80 text-left font-semibold px-3 py-2 border-b border-indigo-100 dark:border-slate-700;
+}
+.chitti-markdown td {
+  @apply px-3 py-2 border-b border-indigo-50 dark:border-slate-800;
+}
+.chitti-markdown a {
+  @apply text-indigo-600 dark:text-indigo-400 underline underline-offset-2 hover:text-indigo-700;
+}
