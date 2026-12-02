@@ -25,8 +25,10 @@ const messageSchema = new mongoose.Schema(
       type: String,
       default: 'gemini-2.5-flash',
     },
-    // Extensible metadata for web grounding, PDF/RAG, Voice, etc.
+    // Extensible metadata for web grounding, provider fallback, PDF/RAG, Voice, etc.
     metadata: {
+      provider: { type: String, enum: ['gemini', 'groq'], default: 'gemini' },
+      fallbackUsed: { type: Boolean, default: false },
       grounded: { type: Boolean, default: false },
       groundingVerified: { type: Boolean, default: false },
       detectionReason: { type: String, default: '' },

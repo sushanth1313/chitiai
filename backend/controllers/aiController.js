@@ -1,12 +1,13 @@
 import mongoose from 'mongoose';
 import Conversation from '../models/Conversation.js';
 import {
-  generateChatResponse,
-  generateChatStream,
+  generateAIResponse,
+  generateAIStream,
   generateConversationTitle,
-  extractGroundingMetadata,
   resolveModel,
-} from '../services/geminiService.js';
+  sanitizeErrorMessage,
+} from '../services/aiProviderService.js';
+import { extractGroundingMetadata } from '../services/geminiService.js';
 
 async function resolveConversation(userId, conversationId, model) {
   if (conversationId) {
@@ -74,12 +75,15 @@ export const chat = async (req, res, next) => {
 
     const {
       text,
+      model: actualModel,
+      provider,
+      fallbackUsed,
       grounded,
       groundingVerified,
       detectionReason,
       sources,
       searchQueries,
-    } = await generateChatResponse({
+    } = await generateAIResponse({
       history: history.slice(-24),
       message: promptToUse,
       model: targetModel,
@@ -88,8 +92,10 @@ export const chat = async (req, res, next) => {
     conversation.messages.push({
       role: 'assistant',
       content: text,
-      model: targetModel,
+      model: actualModel || targetModel,
       metadata: {
+        provider: provider || 'gemini',
+        fallbackUsed: Boolean(fallbackUsed),
         grounded,
         groundingVerified,
         detectionReason,
@@ -100,7 +106,9 @@ export const chat = async (req, res, next) => {
     conversation.model = targetModel;
 
     if (isFirstTurn && conversation.title === 'New Conversation') {
-      conversation.title = await generateConversationTitle(promptToUse);
+      conversation.title = await generateConversationTitle(promptToUse, {
+        preferGroq: Boolean(fallbackUsed || provider === 'groq'),
+      });
     }
 
     await conversation.save();
@@ -134,8 +142,12 @@ export const streamChat = async (req, res) => {
   };
 
   let clientClosed = false;
-  req.on('close', () => {
-    clientClosed = true;
+  const abortController = new AbortController();
+  res.on('close', () => {
+    if (!res.writableFinished) {
+      clientClosed = true;
+      abortController.abort();
+    }
   });
 
   try {
@@ -176,16 +188,30 @@ export const streamChat = async (req, res) => {
     conversation.model = targetModel;
     await conversation.save();
 
-    const { stream, grounded, reason } = await generateChatStream({
+    const {
+      stream,
+      model: actualModel,
+      provider,
+      fallbackUsed,
+      grounded,
+      reason,
+    } = await generateAIStream({
       history: history.slice(-24),
       message: promptToUse,
       model: targetModel,
+      signal: abortController.signal,
     });
+
+    if (clientClosed) {
+      return res.end();
+    }
 
     sendEvent('meta', {
       conversationId: conversation._id,
       title: conversation.title,
-      model: targetModel,
+      model: actualModel || targetModel,
+      provider: provider || 'gemini',
+      fallbackUsed: Boolean(fallbackUsed),
       grounded,
       detectionReason: reason,
     });
@@ -203,7 +229,7 @@ export const streamChat = async (req, res) => {
         sendEvent('chunk', { text: delta });
       }
 
-      // Collect grounding metadata as it arrives in stream chunks
+      // Collect grounding metadata as it arrives in stream chunks (Gemini search path only)
       if (grounded) {
         const { sources, searchQueries } = extractGroundingMetadata(chunk);
         for (const q of searchQueries) querySet.add(q);
@@ -226,8 +252,10 @@ export const streamChat = async (req, res) => {
       conversation.messages.push({
         role: 'assistant',
         content: fullText,
-        model: targetModel,
+        model: actualModel || targetModel,
         metadata: {
+          provider: provider || 'gemini',
+          fallbackUsed: Boolean(fallbackUsed),
           grounded,
           groundingVerified,
           detectionReason: reason,
@@ -237,10 +265,16 @@ export const streamChat = async (req, res) => {
       });
 
       if (isFirstTurn && conversation.title === 'New Conversation') {
-        conversation.title = await generateConversationTitle(promptToUse);
+        conversation.title = await generateConversationTitle(promptToUse, {
+          preferGroq: Boolean(fallbackUsed || provider === 'groq'),
+        });
       }
 
       await conversation.save();
+    }
+
+    if (clientClosed) {
+      return res.end();
     }
 
     const savedAssistantMsg =
@@ -253,11 +287,15 @@ export const streamChat = async (req, res) => {
     });
     res.end();
   } catch (error) {
-    console.error('Gemini Streaming Error:', error);
+    if (clientClosed || error?.name === 'AbortError') {
+      return res.end();
+    }
+    const safeMsg = sanitizeErrorMessage(error);
+    console.error('AI Streaming Error:', safeMsg);
     const friendlyMessage =
-      error?.status === 429
-        ? 'Rate limit reached on Gemini API. Please wait a moment and try again.'
-        : error?.message || 'Failed to generate AI response.';
+      error?.status === 429 || error?.statusCode === 429
+        ? safeMsg || 'Rate limit reached. Please wait a moment and try again.'
+        : safeMsg || 'Failed to generate AI response.';
     sendEvent('error', { message: friendlyMessage });
     res.end();
   }

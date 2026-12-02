@@ -20,5 +20,9 @@ services:
         sync: false
       - key: GEMINI_DEFAULT_MODEL
         value: gemini-2.5-flash
-      - key: CLIENT_URL
+      - key: GROQ_API_KEY
         sync: false
+      - key: GROQ_MODEL
+        value: qwen/qwen3.8-27b
+      - key: CLIENT_URL
+        value: https://chitiai-nine.vercel.app

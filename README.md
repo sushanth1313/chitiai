@@ -91,8 +91,9 @@ Open `http://localhost:5173`, register an account, and start chatting.
 3. Fill in the prompted environment variables:
    - `MONGODB_URI`: Your MongoDB Atlas connection string
    - `GEMINI_API_KEY`: Your Google Gemini API key
-   - `CLIENT_URL`: Your Vercel frontend URL (e.g., `https://chitti-ai.vercel.app`)
-4. Deploy and copy your live Render backend URL (e.g., `https://chitti-ai-backend.onrender.com`).
+   - `GROQ_API_KEY`: Your Groq API key (automatic fallback + selectable Groq model)
+   - `CLIENT_URL`: Your Vercel frontend URL (`https://chitiai-nine.vercel.app`)
+4. Deploy and copy your live Render backend URL (e.g., `https://chitiai.onrender.com`).
 
 *(Option B: Manual Web Service — Root Directory: `backend`, Build Command: `npm install`, Start Command: `npm start`, Health Check Path: `/api/health`.)*
 
@@ -104,9 +105,9 @@ Open `http://localhost:5173`, register an account, and start chatting.
    - **Build Command:** `npm run build`
    - **Output Directory:** `dist`
 3. Add Environment Variable:
-   - `VITE_API_URL=https://chitti-ai-backend.onrender.com/api`
+   - `VITE_API_URL=https://chitiai.onrender.com/api`
 4. Deploy! `frontend/vercel.json` automatically handles SPA route rewrites for `/login` and `/register`.
-5. Update `CLIENT_URL` on Render to match your exact Vercel production domain.
+5. Ensure `CLIENT_URL` on Render matches `https://chitiai-nine.vercel.app`.
 
 ---
 

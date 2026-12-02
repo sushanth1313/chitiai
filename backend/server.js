@@ -17,11 +17,17 @@ app.set('trust proxy', 1);
 // Connect MongoDB
 connectDB();
 
-// Normalize allowed CORS origins (strip trailing slashes)
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+// Normalize allowed CORS origins (strip trailing slashes) and always allow official production client
+const PRODUCTION_CLIENT_URL = 'https://chitiai-nine.vercel.app';
+const configuredOrigins = (
+  process.env.CLIENT_URL ||
+  (process.env.NODE_ENV === 'production' ? PRODUCTION_CLIENT_URL : 'http://localhost:5173')
+)
   .split(',')
   .map((u) => u.trim().replace(/\/$/, ''))
   .filter(Boolean);
+
+const allowedOrigins = Array.from(new Set([...configuredOrigins, PRODUCTION_CLIENT_URL]));
 
 // Security & Middleware
 app.use(helmet());

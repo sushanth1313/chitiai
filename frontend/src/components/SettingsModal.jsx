@@ -67,7 +67,7 @@ export default function SettingsModal({ isOpen, onClose }) {
           {/* Default AI Model */}
           <div>
             <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Default Gemini Model
+              Default AI Model
             </label>
             <div className="mt-2 space-y-2">
               {AVAILABLE_MODELS.map((m) => (

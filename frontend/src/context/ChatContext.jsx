@@ -8,6 +8,7 @@ export const AVAILABLE_MODELS = [
   { id: 'gemini-2.5-flash', label: 'Gemini Flash', desc: 'Fast & intelligent everyday assistant' },
   { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash', desc: 'Lightweight low-latency responses' },
   { id: 'gemini-2.5-pro', label: 'Gemini Pro', desc: 'Deep reasoning & complex coding' },
+  { id: 'qwen/qwen3.8-27b', label: 'Groq (Qwen 3.8 27B)', desc: 'Fast open-weights model via Groq' },
 ];
 
 export function ChatProvider({ children }) {
