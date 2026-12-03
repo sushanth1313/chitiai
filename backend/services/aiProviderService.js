@@ -187,7 +187,25 @@ export function createAIProviderService(deps = {}) {
       }
 
       // Preserve Requirement 5: keep grounded current-info queries on the Gemini search path.
+      // If a Gemini model hits search quota/transient 503, retry with search-capable gemini-2.5-flash-lite before failing.
       if (shouldSearch) {
+        const resolved = resolveModel(model);
+        if (resolved !== 'gemini-2.5-flash-lite') {
+          try {
+            const searchRes = await geminiResponse({
+              history,
+              message,
+              model: 'gemini-2.5-flash-lite',
+            });
+            return {
+              ...searchRes,
+              provider: 'gemini',
+              fallbackUsed: false,
+            };
+          } catch (searchRetryErr) {
+            throw buildGroundedUnavailableError(searchRetryErr);
+          }
+        }
         throw buildGroundedUnavailableError(geminiError);
       }
 
@@ -275,6 +293,23 @@ export function createAIProviderService(deps = {}) {
       }
 
       if (shouldSearch) {
+        const resolved = resolveModel(model);
+        if (resolved !== 'gemini-2.5-flash-lite') {
+          try {
+            const searchStreamRes = await openAndPrimeStream(geminiStream, {
+              history,
+              message,
+              model: 'gemini-2.5-flash-lite',
+            });
+            return {
+              ...searchStreamRes,
+              provider: 'gemini',
+              fallbackUsed: false,
+            };
+          } catch (searchRetryErr) {
+            throw buildGroundedUnavailableError(searchRetryErr);
+          }
+        }
         throw buildGroundedUnavailableError(geminiError);
       }
 

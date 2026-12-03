@@ -47,15 +47,21 @@ REAL-TIME WEB GROUNDING RULES (Google Search enabled on ${iso}):
 
 const ALLOWED_MODELS = new Set([
   'gemini-2.5-flash',
-  'gemini-2.0-flash',
-  'gemini-2.5-pro',
+  'gemini-2.5-flash-lite',
+  'gemini-3-flash-preview',
 ]);
+
+// Map retired Gemini model IDs (e.g. from older saved conversations) to active equivalents
+const LEGACY_MODEL_MAP = {
+  'gemini-2.0-flash': 'gemini-2.5-flash-lite',
+  'gemini-2.5-pro': 'gemini-3-flash-preview',
+};
 
 // Gemini models supporting native Google Search grounding via tools: [{ googleSearch: {} }]
 const SEARCH_SUPPORTED_MODELS = new Set([
   'gemini-2.5-flash',
-  'gemini-2.0-flash',
-  'gemini-2.5-pro',
+  'gemini-2.5-flash-lite',
+  'gemini-3-flash-preview',
 ]);
 
 // Priority Tier 1: Official government, constitutional, legislative & public broadcast portals
@@ -85,6 +91,9 @@ function getClient() {
 }
 
 export function resolveModel(requestedModel) {
+  if (requestedModel && LEGACY_MODEL_MAP[requestedModel]) {
+    return LEGACY_MODEL_MAP[requestedModel];
+  }
   if (requestedModel && ALLOWED_MODELS.has(requestedModel)) {
     return requestedModel;
   }

@@ -83,36 +83,27 @@ async function run() {
   assert.ok(!redacted.includes('gsk_abc123XYZ') && !redacted.includes('AIzaSyTest999'));
   pass('Error classification & API key redaction');
 
-  // 2. Normal non-streaming chat using Gemini (primary) & all 3 Gemini models
+  // 2. Normal non-streaming chat using Gemini (primary) & all 3 configured Gemini models + legacy ID mapping
   assert.equal(resolveModel(undefined), 'gemini-2.5-flash');
+  assert.equal(resolveModel('gemini-2.0-flash'), 'gemini-2.5-flash-lite');
+  assert.equal(resolveModel('gemini-2.5-pro'), 'gemini-3-flash-preview');
   assert.equal(resolveModel('qwen/qwen3.8-27b'), 'qwen/qwen3.8-27b');
   assert.equal(resolveProviderForModel('gemini-2.5-flash'), 'auto');
   assert.equal(resolveProviderForModel('qwen/qwen3.8-27b'), 'groq');
 
-  for (const gemModel of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-pro']) {
+  for (const gemModel of ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview']) {
     assert.equal(resolveModel(gemModel), gemModel);
     assert.equal(resolveProviderForModel(gemModel), 'auto');
-    try {
-      const res = await generateAIResponse({
-        history: [],
-        message: 'Reply with only: OK',
-        model: gemModel,
-        provider: 'gemini',
-      });
-      assert.equal(res.provider, 'gemini');
-      assert.equal(res.model, gemModel);
-      pass(`Gemini model ${gemModel} works live`);
-    } catch (err) {
-      if (err?.status === 404 || /no longer available/i.test(err?.message || '')) {
-        console.log(
-          `[INFO] Gemini model ${gemModel} routed properly; live Gemini API returned 404 (model retired/unavailable on this key)`
-        );
-      } else if (err?.status === 429 || /429|quota|RESOURCE_EXHAUSTED/i.test(err?.message || '')) {
-        console.log(`[INFO] Gemini model ${gemModel} routed properly; live Gemini API returned 429 quota`);
-      } else {
-        throw err;
-      }
-    }
+    const res = await generateAIResponse({
+      history: [],
+      message: 'Reply with only: OK',
+      model: gemModel,
+      provider: 'gemini',
+    });
+    assert.equal(res.provider, 'gemini');
+    assert.equal(res.model, gemModel);
+    assert.ok(res.text.length > 0);
+    pass(`Gemini model ${gemModel} works live`);
   }
 
   // 3. Google Search grounding preservation on Gemini
